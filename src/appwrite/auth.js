@@ -15,22 +15,26 @@ export class AuthService {
     }
 
     async createAccount({email, password, name}) {
-        try {
-            const userAccount = await this.account.create(ID.unique(), email, password, name);
-            if (userAccount) {
-                return this.login({email, password});
-            } else {
-               return  userAccount;
-            }
-        } catch (error) {
-            throw error;
+        const userAccount = await this.account.create({
+            userId: ID.unique(),
+            email,
+            password,
+            name,
+        });
+        if (userAccount) {
+            return this.login({email, password});
         }
+        return userAccount;
     }
 
     async login({email, password}) {
         try {
-            return await this.account.createEmailPasswordSession(email, password);
+            return await this.account.createEmailPasswordSession({email, password});
         } catch (error) {
+            if (error?.type === "user_session_already_exists") {
+                await this.account.deleteSession({sessionId: "current"});
+                return await this.account.createEmailPasswordSession({email, password});
+            }
             throw error;
         }
     }
